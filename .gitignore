@@ -1,0 +1,11 @@
+# Never commit secrets or local settings
+.env
+.env.*
+*.pem
+*.key
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+.firebase/
+node_modules/
+.DS_Store
+Thumbs.db
