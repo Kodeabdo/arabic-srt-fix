@@ -1,0 +1,13 @@
+{
+  "name": "arabic-srt-fix",
+  "version": "0.1.0",
+  "description": "Fix Arabic subtitle files (.srt): punctuation that jumps to the wrong side, Latin question marks and commas, tatweel, and timing shifts.",
+  "main": "src/index.js",
+  "bin": { "srt-fix": "bin/srt-fix.js" },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": ["arabic", "srt", "subtitles", "rtl", "video"],
+  "author": "Abdrhman (Kodeabdo)",
+  "license": "MIT"
+}
