@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مصلح الترجمة العربية | arabic-srt-fix</title>
+<meta name="description" content="أداة مجانية تصلح ملفات الترجمة العربية SRT داخل المتصفح: علامات الترقيم والاتجاه والتوقيت.">
+<style>
+  :root { --bg:#faf7f2; --fg:#2b2118; --muted:#6b5d50; --card:#fff; --line:#e6ddd1; --accent:#b4532a; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#17130f; --fg:#f1e9df; --muted:#b5a796; --card:#221c16; --line:#3a3028; --accent:#e08a5a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Tahoma, sans-serif; background:var(--bg); color:var(--fg); line-height:1.7; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  p.lead { margin: 0 0 20px; color: var(--muted); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  textarea { width:100%; min-height:220px; font: 14px/1.6 ui-monospace, Consolas, monospace; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); direction: rtl; }
+  .row { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; margin:12px 0; }
+  label { cursor:pointer; }
+  input[type=number] { width:110px; padding:6px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
+  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 18px; font-size:1rem; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  .msg { color: var(--muted); font-size: .95rem; min-height: 1.5em; }
+  footer { color:var(--muted); font-size:.9rem; text-align:center; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>مصلح الترجمة العربية</h1>
+  <p class="lead">افتح ملف SRT أو الصقه هنا. الأداة تصلح علامات الترقيم اللي تقفز للجهة الغلط، وتبدل ? و , لـ ؟ و ،، وتحذف التطويل، وتقدّم أو تأخّر التوقيت. كل شيء يصير داخل متصفحك، وما يترفع أي ملف.</p>
+
+  <div class="card">
+    <div class="row">
+      <input type="file" id="file" accept=".srt,text/plain">
+    </div>
+    <textarea id="input" placeholder="1&#10;00:00:01,000 --> 00:00:03,000&#10;مرحبا بكم!"></textarea>
+    <div class="row">
+      <label><input type="checkbox" id="direction" checked> إصلاح الاتجاه</label>
+      <label><input type="checkbox" id="punctuation" checked> ترقيم عربي</label>
+      <label><input type="checkbox" id="tatweel" checked> حذف التطويل</label>
+      <label>تحريك التوقيت (ملي ثانية) <input type="number" id="shift" value="0" step="100"></label>
+    </div>
+    <div class="row">
+      <button id="run">أصلح الملف</button>
+      <button id="download" class="secondary" disabled>تنزيل الملف المصلح</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+  </div>
+
+  <div class="card">
+    <textarea id="output" readonly placeholder="النتيجة تظهر هنا"></textarea>
+  </div>
+
+  <footer>
+    <p>مشروع مفتوح المصدر من <a href="https://github.com/Kodeabdo">Kodeabdo</a>، رخصة MIT. الكود على <a href="https://github.com/Kodeabdo/arabic-srt-fix">GitHub</a>.</p>
+  </footer>
+</main>
+
+<script src="../src/index.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var fileName = 'subtitles.srt';
+
+  $('file').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    fileName = f.name.replace(/\.srt$/i, '') + '.fixed.srt';
+    var reader = new FileReader();
+    reader.onload = function () { $('input').value = reader.result; $('msg').textContent = 'تم فتح ' + f.name; };
+    reader.readAsText(f, 'utf-8');
+  });
+
+  $('run').addEventListener('click', function () {
+    try {
+      var out = ArabicSrtFix.fixSrt($('input').value, {
+        direction: $('direction').checked,
+        punctuation: $('punctuation').checked,
+        tatweel: $('tatweel').checked,
+        shiftMs: Number($('shift').value) || 0
+      });
+      $('output').value = out;
+      $('download').disabled = false;
+      $('msg').textContent = 'تم. عدد المقاطع: ' + ArabicSrtFix.parseSrt(out).length;
+    } catch (err) {
+      $('output').value = '';
+      $('download').disabled = true;
+      $('msg').textContent = 'في مشكلة في الملف: ' + err.message;
+    }
+  });
+
+  $('download').addEventListener('click', function () {
+    var blob = new Blob([$('output').value], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+})();
+</script>
+</body>
+</html>
