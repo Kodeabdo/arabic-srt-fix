@@ -46,7 +46,13 @@ function formatTime(total) {
 }
 
 function parseSrt(text) {
-  const clean = String(text).replace(BOM, '').replace(/\r\n?/g, '\n').trim();
+  // A line that holds only spaces or tabs counts as a blank line, so it still
+  // separates two cues instead of merging them.
+  const clean = String(text)
+    .replace(BOM, '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/^[ \t]+$/gm, '')
+    .trim();
   if (!clean) return [];
   return clean.split(/\n{2,}/).map((block) => {
     const rows = block.split('\n');
@@ -75,8 +81,12 @@ function stringifySrt(cues) {
   );
 }
 
+// Cues that would end at or before 00:00:00 after the shift are dropped,
+// since a player would never show them.
 function shift(cues, ms) {
-  return cues.map((c) => Object.assign({}, c, { start: Math.max(0, c.start + ms), end: Math.max(0, c.end + ms) }));
+  return cues
+    .filter((c) => c.end + ms > 0)
+    .map((c) => Object.assign({}, c, { start: Math.max(0, c.start + ms), end: c.end + ms }));
 }
 
 function stretch(cues, factor) {
