@@ -67,3 +67,32 @@ test('fixSrt drops empty cues and sorts by time', () => {
   assert.strictEqual(cues.length, 2);
   assert.ok(cues[0].lines[0].includes('أولى'));
 });
+
+test('a line with only spaces between cues does not merge them', () => {
+  const text = '1\n00:00:01,000 --> 00:00:02,000\nأولى\n   \n2\n00:00:03,000 --> 00:00:04,000\nثانية\n';
+  const cues = k.parseSrt(text);
+  assert.strictEqual(cues.length, 2);
+  assert.deepStrictEqual(cues[0].lines, ['أولى']);
+  assert.strictEqual(cues[1].start, 3000);
+  const fixed = k.parseSrt(k.fixSrt(text));
+  assert.strictEqual(fixed.length, 2);
+});
+
+test('a negative shift drops cues that would end at 00:00:00', () => {
+  const text = '1\n00:00:00,500 --> 00:00:01,500\nأولى\n\n2\n00:00:03,000 --> 00:00:04,000\nثانية\n';
+  const shifted = k.shift(k.parseSrt(text), -2000);
+  assert.strictEqual(shifted.length, 1);
+  assert.strictEqual(shifted[0].start, 1000);
+  const out = k.parseSrt(k.fixSrt(text, { shiftMs: -2000 }));
+  assert.strictEqual(out.length, 1);
+  assert.strictEqual(out[0].index, 1);
+  assert.ok(out[0].lines[0].includes('ثانية'));
+  assert.ok(!k.fixSrt(text, { shiftMs: -2000 }).includes('00:00:00,000 --> 00:00:00,000'));
+});
+
+test('a cue cut by a negative shift keeps its remaining time', () => {
+  const cues = k.shift(k.parseSrt(sample), -2000);
+  assert.strictEqual(cues.length, 2);
+  assert.strictEqual(cues[0].start, 0);
+  assert.strictEqual(cues[0].end, 1500);
+});
